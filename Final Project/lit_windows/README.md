@@ -4,8 +4,8 @@ Both Pis run the same code and talk through the course MQTT broker, using the co
 
 | Part | What it does |
 |---|---|
-| Adafruit MiniPiTFT (big screen) | On while **you** are sitting. Shows your friend's photo for 10 seconds. |
-| SparkFun OLED 128×32 (small screen) | Pulses while your **friend** is sitting. Cover it with yellow film or paper. |
+| Adafruit MiniPiTFT (big screen) | On while **you** are sitting. Shows your friend's photo for 10 seconds. Closing your curtain shows a privacy notice here. |
+| SparkFun OLED 128×32 (small screen) | Pulses while your **friend** is sitting. When your friend closes their curtain, two panels slide together and stay closed until they reopen it. |
 | Qwiic button | One press takes one photo and sends it. Steady light means sent; blinking means not sent. |
 | USB webcam | Notices when someone is close, and takes the photo. |
 
@@ -42,7 +42,7 @@ Deleting `~/.config/litwindows/mqtt.json` also deletes the secret, so set it aga
 python lit_windows.py --fake
 ```
 
-Type `s` to sit or leave: the other Pi should print `OLED pulsing`. Type `b` to press the button: it should print `[photo] received`. "Can't decrypt" means the secrets differ.
+Type `s` to sit or leave: the other Pi should print `OLED pulse`. Type `b` to press the button: it should print `[photo] received`. "Can't decrypt" means the secrets differ.
 
 ## 4. Choose the "close" distance (each Pi)
 

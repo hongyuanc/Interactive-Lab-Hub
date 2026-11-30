@@ -114,7 +114,7 @@ def main():
                 music.update(start, wall_time)
 
             was_near = presence.near
-            near = presence.update(camera is not None and not peer_closed and camera.someone_close(), now)
+            near = presence.update(camera is not None and camera.someone_close(), now)
             if near != was_near:
                 print("[me] sitting" if near else "[me] gone", flush=True)
             link.send_near(near and sharing)
@@ -123,7 +123,7 @@ def main():
             if friend_here != friend_was_here:
                 print(f"[{link.friend}] {'sitting' if friend_here else 'not there'}", flush=True)
                 friend_was_here = friend_here
-            oled.on = friend_here and sharing
+            oled.mode = "closed" if peer_closed else ("pulse" if friend_here and sharing else "off")
 
             if button.pressed() and sharing:
                 picture = camera.photo()
@@ -148,8 +148,8 @@ def main():
 
             # Only redraw when what should be on the screen changes.
             mode = screen.update(near, now)
-            if closed or peer_closed:
-                mode = "both closed" if closed and peer_closed else ("local closed" if closed else "peer closed")
+            if closed:
+                mode = "closed"
             seconds = int(now - presence.sitting_since) if near else 0
             wanted = (mode, screen.photo if mode == "photo" else None, seconds if mode == "window" else 0)
             if wanted != showing:
@@ -157,8 +157,8 @@ def main():
                     print(f"[big screen] {mode}", flush=True)
                 if mode == "off":
                     tft.off()
-                elif mode.endswith("closed"):
-                    tft.show(hardware.curtain_picture(mode, link.friend) if not args.fake else None)
+                elif mode == "closed":
+                    tft.show(hardware.curtain_picture() if not args.fake else None)
                 else:
                     image = screen.photo if mode == "photo" else window
                     if mode == "window" and not args.fake:

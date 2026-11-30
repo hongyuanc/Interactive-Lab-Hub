@@ -42,17 +42,14 @@ def timer_window(background, seconds):
     return image
 
 
-def curtain_picture(mode, friend):
+def curtain_picture():
     image = Image.new("RGB", logic.SCREEN, "#191722")
     draw = ImageDraw.Draw(image)
     draw.rectangle((67, 8, 173, 62), fill="#372331", outline="#d9af87", width=3)
     for x in range(72, 172, 10):
         draw.rounded_rectangle((x, 12, x + 7, 58), radius=3, fill="#a56069")
     draw.line((120, 12, 120, 58), fill="#372331", width=2)
-    local = mode != "peer closed"
-    title = {"both closed": "Both curtains closed", "local closed": "Your curtain is closed",
-             "peer closed": f"{friend}'s curtain closed"}[mode]
-    for y, text, size in [(84, title, 19), (112, "Bottom button to reopen" if local else "Waiting for them to reopen", 14)]:
+    for y, text, size in [(84, "Your curtain is closed", 19), (112, "Bottom button to reopen", 14)]:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
         draw.text((120, y), text, anchor="mm", font=font, fill="#fff0df")
     return image
@@ -108,14 +105,27 @@ class ScreenButton:
         return edge
 
 
-class Oled:
-    """SparkFun 128x32 OLED. Pulses in its own thread while `on` is True.
+def oled_curtain_frame(step):
+    """Draw two pleated panels on the vertically mounted 32 by 128 window."""
+    image = Image.new("1", (32, 128))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, 31, 127), outline=1)
+    draw.rectangle((1, 5, 30, 7), fill=1)
+    width = min(16, 2 + step)
+    for x in range(1, width):
+        hem = 120 - (x % 4)
+        for column in (x, 31 - x):
+            draw.line((column, 8, column, hem), fill=1)
+            if x % 4 == 2:
+                draw.line((column, 11, column, hem - 3), fill=0)
+    return image.transpose(Image.Transpose.ROTATE_90)
 
-    The panel is one color, so the yellow comes from a yellow film or paper over it.
-    """
+
+class Oled:
+    """Show the peer's presence or curtain state on the vertical window."""
 
     def __init__(self):
-        self.on = False
+        self.mode = "off"
         self._stop = threading.Event()
         self._thread = None
         try:
@@ -134,19 +144,31 @@ class Oled:
         self.disp.show()
 
     def _run(self):
-        lit, start = False, 0.0
+        previous, last_frame = "off", None
+        start = time.monotonic()
         while not self._stop.is_set():
             try:
-                if self.on and not lit:
-                    self.disp.contrast(0)
-                    self.disp.fill(1)
-                    self.disp.show()
-                    lit, start = True, time.monotonic()
-                elif not self.on and lit:
-                    self._blank()
-                    lit = False
-                if lit:
-                    self.disp.contrast(logic.pulse_level(time.monotonic() - start))
+                mode = self.mode
+                now = time.monotonic()
+                if mode != previous:
+                    start, last_frame = now, None
+                    if mode == "off":
+                        self._blank()
+                    elif mode == "pulse":
+                        self.disp.contrast(0)
+                        self.disp.fill(1)
+                        self.disp.show()
+                    else:
+                        self.disp.contrast(110)
+                    previous = mode
+                if mode == "pulse":
+                    self.disp.contrast(logic.pulse_level(now - start))
+                elif mode == "closed":
+                    frame = min(14, int((now - start) * 16))
+                    if frame != last_frame:
+                        self.disp.image(oled_curtain_frame(frame))
+                        self.disp.show()
+                        last_frame = frame
             except OSError:         # a loose I2C cable shouldn't stop the pulse for good
                 time.sleep(0.5)
             time.sleep(0.04)
