@@ -3,7 +3,7 @@ import subprocess
 import wave
 from pathlib import Path
 
-TRACK = Path(__file__).resolve().parents[2] / "Lab 5" / "Peaceful_Mind.wav"
+TRACK = Path(__file__).with_name("After the Rain.wav")
 
 
 class Music:

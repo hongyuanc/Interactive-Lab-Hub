@@ -76,4 +76,4 @@ Run `sudo journalctl -t litwindows -f` to watch the service.
 
 The large window counts up from confirmed arrival. After three seconds away the session resets. Incoming photos temporarily cover the timer while it continues counting.
 
-Press the top MiniPiTFT button (GPIO23) on either upgraded house to play or stop Peaceful Mind on both. Both Pis use the same local Lab 5 WAV file and an encrypted MQTT playback timestamp. A house reconnecting during the track joins at the current position. Playback ends at the end of the track. Each Pi needs a working default playback output, such as a USB speaker or HDMI monitor with speakers. The button on GPIO24 still controls the curtain.
+Press the top MiniPiTFT button (GPIO23) on either upgraded house to play or stop *After the Rain* on both. Both Pis use the same bundled 76 BPM instrumental lo-fi track and an encrypted MQTT playback timestamp. A house reconnecting during the track joins at the current position. Playback ends at the end of the track. Each Pi needs a working default playback output, such as a USB speaker or HDMI monitor with speakers. The button on GPIO24 still controls the curtain.
