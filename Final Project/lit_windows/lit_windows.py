@@ -109,7 +109,7 @@ def main():
             if music:
                 wall_time = time.time()
                 start = link.music_start
-                if music_button.pressed(now) and sharing:
+                if music_button.pressed(now):
                     link.set_music(0 if music.current(start, wall_time) else int(wall_time * 1000))
                 music.update(start, wall_time)
 

@@ -66,6 +66,7 @@ class Link:
         self._friend_online = self._friend_near = False
         self._photo = None
         self._music_start = 0
+        self._local_music_start = 0
         self._connected = False
 
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
@@ -116,7 +117,8 @@ class Link:
         with self._lock:
             self._connected = self._friend_online = self._friend_near = False
             self._music_start = 0
-            self._friend_closed = None
+            if self._friend_closed is False:
+                self._friend_closed = None
             self._photo = None
         if reason.is_failure:
             print(f"[link] connection lost ({reason}), retrying", flush=True)
@@ -140,6 +142,8 @@ class Link:
             with self._lock:
                 self._friend_closed = state == b"closed"
                 self._friend_opened_ms = int(timestamp)
+                if self._friend_closed or self._sharing():
+                    self._local_music_start = 0
                 if self._friend_closed:
                     self._photo = None
                     self._music_start = 0
@@ -148,6 +152,8 @@ class Link:
         elif kind == "online":
             with self._lock:
                 self._friend_online = msg.payload == b"1"
+                if self._sharing():
+                    self._local_music_start = 0
         elif kind in ("near", "photo") and not (kind == "photo" and msg.retain):
             data = self._open(msg.topic, msg.payload)
             with self._lock:
@@ -199,6 +205,7 @@ class Link:
     def set_curtain(self, closed, opened_ms):
         with self._lock:
             self._closed, self._opened_ms = closed, opened_ms
+            self._local_music_start = 0
             self._photo = None
             self._music_start = 0
             if self._connected:
@@ -207,14 +214,21 @@ class Link:
     @property
     def music_start(self):
         with self._lock:
-            if self._sharing() and self._music_start > max(self._opened_ms, self._friend_opened_ms):
+            if self._closed or self._friend_closed:
+                return 0
+            if not self._sharing():
+                return self._local_music_start
+            if self._music_start > max(self._opened_ms, self._friend_opened_ms):
                 return self._music_start
             return 0
 
     def set_music(self, start):
         with self._lock:
-            if not self._connected or (start and not self._sharing()):
+            if self._closed or self._friend_closed:
                 return False
+            if not self._sharing():
+                self._local_music_start = start
+                return True
             return self._publish_music(start)
 
     def _publish_music(self, start):
