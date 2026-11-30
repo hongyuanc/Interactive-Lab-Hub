@@ -42,6 +42,22 @@ def timer_window(background, seconds):
     return image
 
 
+def curtain_picture(mode, friend):
+    image = Image.new("RGB", logic.SCREEN, "#191722")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((67, 8, 173, 62), fill="#372331", outline="#d9af87", width=3)
+    for x in range(72, 172, 10):
+        draw.rounded_rectangle((x, 12, x + 7, 58), radius=3, fill="#a56069")
+    draw.line((120, 12, 120, 58), fill="#372331", width=2)
+    local = mode != "peer closed"
+    title = {"both closed": "Both curtains closed", "local closed": "Your curtain is closed",
+             "peer closed": f"{friend}'s curtain closed"}[mode]
+    for y, text, size in [(84, title, 19), (112, "Bottom button to reopen" if local else "Waiting for them to reopen", 14)]:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+        draw.text((120, y), text, anchor="mm", font=font, fill="#fff0df")
+    return image
+
+
 class Tft:
     """Adafruit MiniPiTFT 240x135, the big screen."""
 
