@@ -21,6 +21,7 @@ import signal
 import time
 
 import logic
+from music import Music
 from link import CONFIG, Link, load_config, save_secret
 
 
@@ -48,6 +49,7 @@ def main():
     if not cfg.get("secret"):
         raise SystemExit("Set the shared secret first:  python lit_windows.py --set-secret")
 
+    music_button = None
     curtain_button = None
     curtain_flag = CONFIG.with_name("curtain-closed")
     closed = not args.fake and curtain_flag.exists()
@@ -60,7 +62,9 @@ def main():
     else:
         import hardware
         tft, oled, button = hardware.Tft(), hardware.Oled(), hardware.Button()
-        curtain_button = hardware.CurtainButton()
+        import board
+        curtain_button = hardware.ScreenButton(board.D24)
+        music_button = hardware.ScreenButton(board.D23)
         camera = None if closed else hardware.Camera(args.camera, args.near_height, args.calibrate)
         window = hardware.window_picture()
 
@@ -69,6 +73,7 @@ def main():
 
     signal.signal(signal.SIGTERM, stop)
 
+    music = Music() if not args.fake else None
     link = Link(cfg)
     presence, screen = logic.Presence(), logic.BigScreen()
     showing = ("off", None)
@@ -77,6 +82,13 @@ def main():
     try:
         while True:
             now = time.monotonic()
+
+            if music:
+                wall_time = time.time()
+                start = link.music_start
+                if music_button.pressed(now):
+                    link.set_music(0 if music.current(start, wall_time) else int(wall_time * 1000))
+                music.update(start, wall_time)
 
             if curtain_button and curtain_button.pressed(now):
                 closed = not closed
@@ -125,19 +137,26 @@ def main():
 
             # Only redraw when what should be on the screen changes.
             mode = screen.update(near, now)
-            wanted = (mode, screen.photo if mode == "photo" else None)
-            if wanted[0] != showing[0] or wanted[1] is not showing[1]:
-                print(f"[big screen] {mode}", flush=True)
+            seconds = int(now - presence.sitting_since) if near else 0
+            wanted = (mode, screen.photo if mode == "photo" else None, seconds if mode == "window" else 0)
+            if wanted != showing:
+                if mode != showing[0]:
+                    print(f"[big screen] {mode}", flush=True)
                 if mode == "off":
                     tft.off()
                 else:
-                    tft.show(screen.photo if mode == "photo" else window)
+                    image = screen.photo if mode == "photo" else window
+                    if mode == "window" and not args.fake:
+                        image = hardware.timer_window(window, seconds)
+                    tft.show(image)
                 showing = wanted
 
             time.sleep(0.02)
     except KeyboardInterrupt:
         print("\nstopping")
     finally:
+        if music:
+            music.stop()
         link.close()
         if camera is not None:
             camera.close()

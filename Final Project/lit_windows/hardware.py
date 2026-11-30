@@ -7,7 +7,9 @@ AI Disclaimer: written with help from AI (Claude Code), building on our Lab 2, 4
 import threading
 import time
 
-from PIL import Image, ImageDraw
+from functools import lru_cache
+
+from PIL import Image, ImageDraw, ImageFont
 
 import logic
 
@@ -22,6 +24,22 @@ def window_picture():
     draw.rectangle((w // 2 - 3, 0, w // 2 + 3, h), fill=frame)
     draw.rectangle((0, h // 2 - 3, w, h // 2 + 3), fill=frame)
     return img
+
+
+@lru_cache(maxsize=1)
+def timer_font():
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 35)
+
+
+def timer_window(background, seconds):
+    image = background.copy()
+    draw = ImageDraw.Draw(image)
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    text = f"{minutes:02}:{secs:02}" if not hours else f"{hours}:{minutes:02}:{secs:02}"
+    draw.rectangle((8, 42, image.width - 9, 92), fill=(70, 40, 15))
+    draw.text((image.width // 2, 67), text, anchor="mm", font=timer_font(), fill=(255, 224, 152))
+    return image
 
 
 class Tft:
@@ -55,13 +73,12 @@ class Tft:
             self.disp.image(Image.new("RGB", logic.SCREEN), 90)
 
 
-class CurtainButton:
-    """Bottom MiniPiTFT button, active low on GPIO24."""
+class ScreenButton:
+    """Debounced MiniPiTFT button, active low."""
 
-    def __init__(self):
-        import board
+    def __init__(self, pin):
         import digitalio
-        self.pin = digitalio.DigitalInOut(board.D24)
+        self.pin = digitalio.DigitalInOut(pin)
         self.pin.switch_to_input(pull=digitalio.Pull.UP)
         self.down = not self.pin.value
         self.last_press = 0.0

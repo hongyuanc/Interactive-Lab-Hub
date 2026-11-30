@@ -61,6 +61,7 @@ class Link:
         self._near = False
         self._friend_online = self._friend_near = False
         self._photo = None
+        self._music_start = 0
         self._connected = False
 
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
@@ -99,7 +100,7 @@ class Link:
             return
         print(f"[link] connected as {self.me}", flush=True)
         client.subscribe([(f"{ROOT}/{self.friend}/online", 1), (f"{ROOT}/{self.friend}/near", 1),
-                          (f"{ROOT}/{self.me}/photo", 1), (f"{ROOT}/{self.me}/knock", 1)])
+                          (f"{ROOT}/music", 1), (f"{ROOT}/{self.me}/photo", 1), (f"{ROOT}/{self.me}/knock", 1)])
         with self._lock:
             self._connected = True
             near = self._near
@@ -110,6 +111,7 @@ class Link:
         # We no longer know anything about the friend, so don't claim they are there.
         with self._lock:
             self._connected = self._friend_online = self._friend_near = False
+            self._music_start = 0
         if reason.is_failure:
             print(f"[link] connection lost ({reason}), retrying", flush=True)
 
@@ -117,7 +119,12 @@ class Link:
         kind = msg.topic.rsplit("/", 1)[-1]
         if len(msg.payload) > MAX_MESSAGE_BYTES:
             return
-        if kind == "knock":
+        if kind == "music":
+            data = self._open(msg.topic, msg.payload)
+            if data and len(data) <= 15 and data.isdigit():
+                with self._lock:
+                    self._music_start = int(data)
+        elif kind == "knock":
             print(f"[link] knock from {self.friend}", flush=True)
         elif kind == "online":
             with self._lock:
@@ -149,6 +156,17 @@ class Link:
     def friend_here(self):
         with self._lock:
             return self._friend_online and self._friend_near
+
+    @property
+    def music_start(self):
+        with self._lock:
+            return self._music_start
+
+    def set_music(self, start):
+        if not self.connected:
+            return False
+        topic = f"{ROOT}/music"
+        return self.client.publish(topic, self._seal(topic, str(start).encode()), qos=1, retain=True).rc == mqtt.MQTT_ERR_SUCCESS
 
     def send_near(self, near):
         with self._lock:

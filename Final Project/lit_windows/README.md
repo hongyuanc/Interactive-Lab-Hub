@@ -71,3 +71,9 @@ boot.conf drop-in and start-house.sh. It waits for the shared secret if needed.
 Use the lower MiniPiTFT button to toggle the curtain. Closing it releases the
 webcam, clears waiting photos, and reports away. Reopening resumes detection.
 Run `sudo journalctl -t litwindows -f` to watch the service.
+
+### Sitting timer and shared music
+
+The large window counts up from confirmed arrival. After three seconds away the session resets. Incoming photos temporarily cover the timer while it continues counting.
+
+Press the top MiniPiTFT button (GPIO23) on either upgraded house to play or stop Peaceful Mind on both. Both Pis use the same local Lab 5 WAV file and an encrypted MQTT playback timestamp. A house reconnecting during the track joins at the current position. Playback ends at the end of the track. Each Pi needs a working default playback output, such as a USB speaker or HDMI monitor with speakers. The button on GPIO24 still controls the curtain.
