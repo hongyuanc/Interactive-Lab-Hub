@@ -55,6 +55,26 @@ class Tft:
             self.disp.image(Image.new("RGB", logic.SCREEN), 90)
 
 
+class CurtainButton:
+    """Bottom MiniPiTFT button, active low on GPIO24."""
+
+    def __init__(self):
+        import board
+        import digitalio
+        self.pin = digitalio.DigitalInOut(board.D24)
+        self.pin.switch_to_input(pull=digitalio.Pull.UP)
+        self.down = not self.pin.value
+        self.last_press = 0.0
+
+    def pressed(self, now):
+        down = not self.pin.value
+        edge = down and not self.down and now - self.last_press > 0.25
+        self.down = down
+        if edge:
+            self.last_press = now
+        return edge
+
+
 class Oled:
     """SparkFun 128x32 OLED. Pulses in its own thread while `on` is True.
 

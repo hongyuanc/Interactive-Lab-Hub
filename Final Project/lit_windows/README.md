@@ -63,3 +63,11 @@ python lit_windows.py
 ```
 
 > **AI Disclaimer:** The code and these instructions were written with help from AI (Claude Code). The interaction design is ours.
+
+### Hong’s boot service and curtain
+
+On Hong’s Pi the existing user service now starts this app through the supplied
+boot.conf drop-in and start-house.sh. It waits for the shared secret if needed.
+Use the lower MiniPiTFT button to toggle the curtain. Closing it releases the
+webcam, clears waiting photos, and reports away. Reopening resumes detection.
+Run `sudo journalctl -t litwindows -f` to watch the service.

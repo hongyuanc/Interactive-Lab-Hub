@@ -21,7 +21,7 @@ import signal
 import time
 
 import logic
-from link import Link, load_config, save_secret
+from link import CONFIG, Link, load_config, save_secret
 
 
 def parse_args():
@@ -48,6 +48,9 @@ def main():
     if not cfg.get("secret"):
         raise SystemExit("Set the shared secret first:  python lit_windows.py --set-secret")
 
+    curtain_button = None
+    curtain_flag = CONFIG.with_name("curtain-closed")
+    closed = not args.fake and curtain_flag.exists()
     if args.fake:
         import fake
         fakes = fake.Fakes(cfg["house"])
@@ -57,7 +60,8 @@ def main():
     else:
         import hardware
         tft, oled, button = hardware.Tft(), hardware.Oled(), hardware.Button()
-        camera = hardware.Camera(args.camera, args.near_height, args.calibrate)
+        curtain_button = hardware.CurtainButton()
+        camera = None if closed else hardware.Camera(args.camera, args.near_height, args.calibrate)
         window = hardware.window_picture()
 
     def stop(signum, frame):
@@ -74,8 +78,22 @@ def main():
         while True:
             now = time.monotonic()
 
+            if curtain_button and curtain_button.pressed(now):
+                closed = not closed
+                if closed:
+                    curtain_flag.touch(mode=0o600)
+                    camera.close()
+                    camera = None
+                    presence, screen = logic.Presence(), logic.BigScreen()
+                    link.send_near(False)
+                else:
+                    link.take_photo()
+                    curtain_flag.unlink(missing_ok=True)
+                    camera = hardware.Camera(args.camera, args.near_height, args.calibrate)
+                print("[curtain] " + ("closed" if closed else "open"), flush=True)
+
             was_near = presence.near
-            near = presence.update(camera.someone_close(), now)
+            near = presence.update(camera is not None and camera.someone_close(), now)
             if near != was_near:
                 print("[me] sitting" if near else "[me] gone", flush=True)
             link.send_near(near)
@@ -84,9 +102,9 @@ def main():
             if friend_here != friend_was_here:
                 print(f"[{link.friend}] {'sitting' if friend_here else 'not there'}", flush=True)
                 friend_was_here = friend_here
-            oled.on = friend_here
+            oled.on = friend_here and not closed
 
-            if button.pressed():
+            if button.pressed() and not closed:
                 picture = camera.photo()
                 sent = picture is not None and link.send_photo(logic.to_jpeg(picture))
                 if sent:
@@ -99,7 +117,7 @@ def main():
             button.update(now)
 
             data = link.take_photo()
-            if data:
+            if data and not closed:
                 picture = logic.from_jpeg(data)
                 if picture is not None:
                     print(f"[photo] received {len(data)} bytes", flush=True)
@@ -121,7 +139,8 @@ def main():
         print("\nstopping")
     finally:
         link.close()
-        camera.close()
+        if camera is not None:
+            camera.close()
         oled.close()
         button.close()
         tft.off()
