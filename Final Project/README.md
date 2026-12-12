@@ -68,7 +68,7 @@ Each house runs the same program, [lit_windows/lit_windows.py](lit_windows/lit_w
 | **Top screen button** | Plays or stops *After the Rain*, an original lo-fi instrumental, in both rooms at the same position. A house that reconnects mid-track joins at the current point. |
 | **Bottom screen button** | Closes or opens your curtain. While it is closed, the webcam is released, waiting photos are cleared, your friend sees you as away, and the big window shows a curtain notice. |
 
-**Privacy.** Anyone in the class can read the course broker, so presence, photos, curtain state, and music timing are encrypted with a secret that only our two Pis share. Each message is sealed together with its topic, so a message copied onto another topic is rejected. Photos are kept in memory only and never written to disk. Other people can still see whether a Pi is online.
+**Privacy.** The two Pis share a secret that encrypts presence, photos, curtain state, and music timing. Each encrypted message includes its topic so the receiving Pi can check it. Photos stay in memory. Others on the course broker can see when a Pi is online and which house sent a knock and when.
 
 Setup, calibration, and run commands are in the [run guide](lit_windows/README.md).
 
@@ -128,7 +128,7 @@ Everything needed to rebuild the project is in this folder.
 | [lit_windows/boot.conf](lit_windows/boot.conf), [start-house.sh](lit_windows/start-house.sh) | Starts the house at boot |
 | [mqtt/](mqtt/) | Hong's MQTT setup: saves broker login and house ID (`setup.sh`), plus a listener service (`house.py`, `litwindows.service`) |
 
-**Topics.** All topics are under `IDD/litwindows/hc2343-yl4445/`. Each house publishes `<house>/online`, `<house>/near` and `<house>/curtain`, all retained. Photos go to `<friend>/photo`. The shared track uses one `music` topic. Everything except `online` is encrypted with Fernet, using a key derived from the shared secret.
+**Topics.** All topics are under `IDD/litwindows/hc2343-yl4445/`. Each house publishes `<house>/online`, `<house>/near` and `<house>/curtain`, all retained. Photos go to `<friend>/photo`, with a separate notification on `<friend>/knock`. Both houses use the `music` topic to synchronize playback. The `near`, `curtain`, `photo`, and `music` payloads use Fernet encryption.
 
 **To rebuild:** follow the [run guide](lit_windows/README.md). In short:
 
@@ -161,12 +161,14 @@ Use plates A and B on a single-color printer. Use the X1C file to print the whol
 
 ## 5. Video of testing
 
-[![Watch the 1:40 testing demo with both Lit Windows houses](assets/demo-thumbnail.jpg)](Final%20Project%20Pictures%20and%20Demo/Demo%20Video.mp4)
+[![Open the 1:40 captioned testing demo with both Lit Windows houses](assets/demo-thumbnail.jpg)](Final%20Project%20Pictures%20and%20Demo/Demo%20Video.mp4?raw=true)
 
-Select the image to watch the test. English captions appear on screen throughout the narration. We sat on opposite sides of a cardboard divider, each with one house, and tried the interactions in both directions.
+Select the image to open the MP4. If your browser downloads it, open the file in your video player. English captions are part of the picture.
+
+We sat on opposite sides of a cardboard divider, each with one house, and tried the interactions in both directions.
 
 - When one of us sits down, the big window on that desk lights up and the small window on the other desk starts to pulse.
-- Around **1:02**, we lift the blue roof to show the Pi and its wiring.
+- Around **1:02**, we lift the blue roof to move the camera away from its user. The window goes dark, then lights up again when the camera faces the desk.
 - Around **1:27**, a press on the front button sends a photo to the other house. The green LED confirms the send.
 
 We also checked three things at our desks during the build.
