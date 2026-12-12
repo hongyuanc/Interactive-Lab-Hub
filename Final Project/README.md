@@ -163,7 +163,7 @@ Use plates A and B on a single-color printer. Use the X1C file to print the whol
 
 [![Watch the 1:40 testing demo with both Lit Windows houses](assets/demo-thumbnail.jpg)](Final%20Project%20Pictures%20and%20Demo/Demo%20Video.mp4)
 
-Select the image to watch the test. We sat on opposite sides of a cardboard divider, each with one house, and tried the interactions in both directions.
+Select the image to watch the test with optional English subtitles. We sat on opposite sides of a cardboard divider, each with one house, and tried the interactions in both directions.
 
 - When one of us sits down, the big window on that desk lights up and the small window on the other desk starts to pulse.
 - Around **1:02**, we lift the blue roof to show the Pi and its wiring.
