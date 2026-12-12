@@ -49,12 +49,14 @@ Type `s` to sit or leave: the other Pi should print `OLED pulse`. Type `b` to pr
 The camera can't measure distance, so "close" means you fill enough of the picture's height.
 
 ```bash
-pkill -f screen_boot_script.py      # frees the big screen if the Lab 2 script is running
+sudo systemctl stop piscreen        # if the Lab 2 service is installed
 source .venv/bin/activate
 python lit_windows.py --calibrate
 ```
 
 Sit down, then stand back, and pick a number between the two. Pass it with `--near-height` (default 0.5).
+
+After a reboot, stop `piscreen` again before starting Lit Windows if that service starts automatically. Restart Lit Windows after reconnecting a display or the button so it can initialize the hardware. Run one instance per house.
 
 ## 5. Run (both Pis)
 
