@@ -10,7 +10,7 @@ We built Lit Windows for friends who study in separate rooms. Each friend keeps 
 2. [Functioning project](#2-functioning-project)
 3. [Design process](#3-design-process)
 4. [Archive of code and design files](#4-archive-of-code-and-design-files)
-5. [Watch the testing demo (1:40)](#5-video-of-testing)
+5. [Testing](#5-video-of-testing)
 
 ---
 
@@ -163,7 +163,7 @@ Use plates A and B on a single-color printer. Use the X1C file to print the whol
 
 [![Open the 1:40 captioned testing demo with both Lit Windows houses](assets/demo-thumbnail.jpg)](Final%20Project%20Pictures%20and%20Demo/Demo%20Video.mp4?raw=true)
 
-Select the image to open the MP4. If your browser downloads it, open the file in your video player. English captions are part of the picture.
+Select the image to open the 1:40 demo with English captions. If your browser downloads the MP4, open it in your video player.
 
 We sat on opposite sides of a cardboard divider, each with one house, and tried the interactions in both directions.
 
